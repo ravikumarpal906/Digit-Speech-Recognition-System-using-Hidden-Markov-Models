@@ -698,35 +698,90 @@ void test_prediction(){
 
 void testing(){
     char filename[100], line[100], test_file[100];
-    int correctAns = 0;
+
+    int totalCorrect = 0;
+    int totalTests = 0;
+
     for(int d = 0; d<=9; d++){
         sprintf(test_file, "results/testing/offline/offline_testing_digit_%d.txt", d);
         FILE *fp = fopen(test_file, "w");
-        correctAns = 0;
+
+        int correctAns = 0;
+
         cout << "Testing Digit " << d << "..." << endl;
+
         for(int j = 1; j<=10; j++){ 
-            sprintf(filename, "254101045_dataset/English/txt/254101045_E_%d_%d.txt", d, j);
+
+            sprintf(filename,
+                    "254101045_dataset/English/txt/254101045_E_%d_%d.txt",
+                    d, j);
+
             FILE *f = fopen(filename, "r");
-            if(f == NULL){ printf("Issue in opening file %s", filename); exit(1); }
-            setupGlobal(filename); sSize = 0;
+
+            if(f == NULL){
+                printf("Issue in opening file %s\n", filename);
+                exit(1);
+            }
+
+            setupGlobal(filename);
+            sSize = 0;
+
             while(!feof(f)){
                 fgets(line, 100, f);
+
                 if(!isalpha(line[0])){
-                    double normalizedX = floor((atof(line)-dcShift)*nFactor);
+                    double normalizedX =
+                        floor((atof(line)-dcShift)*nFactor);
+
                     sample[sSize++] = (long)normalizedX;
                 }
             }
+
             fclose(f);
+
             generate_obs_sequence("output/live_test/obs_seq.txt");
-            test_ans = 0; max_pobs_model = -1.0e300;
-            for(int k = 0; k<=9; k++){ read_average_model(k); forward_procedure(k, fp); erase_avg_model(); }
-            if(test_ans == d) correctAns++;
+
+            test_ans = 0;
+            max_pobs_model = -1.0e300;
+
+            for(int k = 0; k<=9; k++){
+                read_average_model(k);
+
+                forward_procedure(k, fp);
+
+                erase_avg_model();
+            }
+
+            // Individual digit accuracy
+            if(test_ans == d){
+                correctAns++;
+                totalCorrect++;
+            }
+
+            totalTests++;
         }
-        printf("Accuracy for Digit %d: %lf %% \n", d, (correctAns / 10.0f)*100);
+
+        // Individual digit accuracy - KEEPING YOUR EXISTING OUTPUT
+        printf("Accuracy for Digit %d: %lf %% \n",
+               d,
+               (correctAns / 10.0f) * 100);
+
         fclose(fp);
     }
-}
 
+    // Overall accuracy
+    printf("\n============================================\n");
+    printf("             OVERALL ACCURACY\n");
+    printf("============================================\n");
+
+    printf("Correct Predictions : %d\n", totalCorrect);
+    printf("Total Test Samples  : %d\n", totalTests);
+
+    printf("Overall Accuracy    : %.2f %%\n",
+           (totalCorrect * 100.0) / totalTests);
+
+    printf("============================================\n");
+}
 void live_testing(){
     char line[100];
     printf("\n----------Live testing----------\n");
